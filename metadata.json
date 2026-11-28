@@ -1,0 +1,6 @@
+{
+  "name": "Punit Caterers — Daily Order & Menu Book",
+  "description": "Mobile-first daily order and menu book for Punit Caterers to manage daily catering schedules and share formatted menus directly on WhatsApp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,125 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated caterer account profile used for ownership verification and cloud sync.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google account email address (PII, owner-only).",
+          "minLength": 3,
+          "maxLength": 320
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in the signed-in account menu.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the user profile was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the user profile was last updated."
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "CateringOrder": {
+      "title": "CateringOrder",
+      "description": "A single catering event order and menu entry for a specific date.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who owns this catering order.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "description": "Local event date in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Customer or event name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "mealSlot": {
+          "type": "string",
+          "description": "Scheduled meal or time slot for the order.",
+          "enum": [
+            "Breakfast",
+            "Lunch",
+            "Hi-Tea / Snacks",
+            "Dinner",
+            "Full Day"
+          ],
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "guests": {
+          "type": "integer",
+          "description": "Optional estimated guest count (1 to 100000)."
+        },
+        "menuItems": {
+          "type": "string",
+          "description": "Multi-line menu items list for the order.",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the order was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the order was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "customerName",
+        "mealSlot",
+        "menuItems",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private owner profile documents indexed by Firebase Auth UID."
+    },
+    "/orders/{orderId}": {
+      "schema": {
+        "$ref": "#/entities/CateringOrder"
+      },
+      "description": "Daily catering orders owned by authenticated users."
+    }
+  }
+}

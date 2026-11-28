@@ -99,6 +99,67 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidKhatabookParty(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'phone', 'type', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'phone', 'type', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 120
+        && data.phone is string
+        && data.phone.size() <= 20
+        && data.type is string
+        && data.type.size() <= 16
+        && data.type in ['customer', 'supplier']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidKhatabookEntry(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'partyId',
+          'type',
+          'amount',
+          'note',
+          'date',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'partyId',
+          'type',
+          'amount',
+          'note',
+          'date',
+          'billPhoto',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.partyId is string
+        && isValidId(data.partyId)
+        && data.type is string
+        && data.type.size() <= 8
+        && data.type in ['gave', 'got']
+        && (data.amount is int || data.amount is float)
+        && data.amount > 0
+        && data.amount <= 100000000
+        && data.note is string
+        && data.note.size() <= 500
+        && data.date is string
+        && data.date.size() == 10
+        && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && (!('billPhoto' in data) || (data.billPhoto is string && data.billPhoto.size() <= 150000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // --- Collection: /users/{userId} (PII Isolated, Owner-Only) ---
     match /users/{userId} {
       allow get: if isVerifiedUser()
@@ -168,6 +229,80 @@ service cloud.firestore {
 
       allow delete: if isVerifiedUser()
         && isValidId(orderId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // --- Collection: /khatabook_parties/{partyId} (Owner-Scoped Customers & Suppliers) ---
+    match /khatabook_parties/{partyId} {
+      allow get: if isVerifiedUser()
+        && isValidId(partyId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(partyId)
+        && isValidKhatabookParty(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(incoming().ownerId));
+
+      allow update: if isVerifiedUser()
+        && isValidId(partyId)
+        && isValidKhatabookParty(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'phone',
+          'type',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(partyId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // --- Collection: /khatabook_entries/{entryId} (Owner-Scoped Udhaar Ledger Entries) ---
+    match /khatabook_entries/{entryId} {
+      allow get: if isVerifiedUser()
+        && isValidId(entryId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidKhatabookEntry(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(incoming().ownerId))
+        && get(/databases/$(database)/documents/khatabook_parties/$(incoming().partyId)).data.ownerId == request.auth.uid;
+
+      allow update: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidKhatabookEntry(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().partyId == existing().partyId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'type',
+          'amount',
+          'note',
+          'date',
+          'billPhoto',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(entryId)
         && existing().ownerId == request.auth.uid;
     }
   }

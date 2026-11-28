@@ -162,6 +162,14 @@ test('firestore.rules file enforces structural Eight Pillars and syncs with fire
   // Blueprint maxLength synchronization
   assert.ok(rulesText.includes(`<= ${blueprint.entities.CateringOrder.properties.customerName.maxLength}`));
   assert.ok(rulesText.includes(`<= ${blueprint.entities.CateringOrder.properties.menuItems.maxLength}`));
+  assert.ok(rulesText.includes('isValidKhatabookParty(incoming())'));
+  assert.ok(rulesText.includes('isValidKhatabookEntry(incoming())'));
+  assert.ok(
+    rulesText.includes(
+      'get(/databases/$(database)/documents/khatabook_parties/$(incoming().partyId)).data.ownerId == request.auth.uid'
+    )
+  );
+  assert.ok(rulesText.includes(`<= ${blueprint.entities.KhatabookEntry.properties.billPhoto.maxLength}`));
 });
 
 test('Dirty Dozen adversarial payloads all evaluate to PERMISSION_DENIED', () => {

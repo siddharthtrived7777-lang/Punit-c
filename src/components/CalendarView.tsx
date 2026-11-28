@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  BookOpen,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -8,6 +9,7 @@ import {
   Search,
   X,
 } from 'lucide-react';
+import { PWAInstallButton } from './PWAInstallButton';
 import { CateringOrder } from '../types/order';
 import {
   CalendarCell,
@@ -50,6 +52,7 @@ interface CalendarViewProps {
   onSelectMonthYear: (year: number, monthIndex: number) => void;
   onGoToToday: () => void;
   onSelectDate: (dateKey: string) => void;
+  onOpenKhatabook: () => void;
 }
 
 export function CalendarView({
@@ -72,6 +75,7 @@ export function CalendarView({
   onSelectMonthYear,
   onGoToToday,
   onSelectDate,
+  onOpenKhatabook,
 }: CalendarViewProps) {
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -133,12 +137,22 @@ export function CalendarView({
             </h1>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenKhatabook}
+              data-testid="open-khatabook-btn"
+              className="min-h-[40px] px-3 sm:px-3.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+            >
+              <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Khatabook</span>
+            </button>
+
             {authReady &&
               (account ? (
                 <div className="flex items-center gap-2">
                   <span
-                    className="hidden sm:inline text-xs font-medium text-[#6B5F52] max-w-[160px] truncate"
+                    className="hidden sm:inline text-xs font-medium text-[#6B5F52] max-w-[140px] truncate"
                     title={account.email}
                   >
                     {syncingCloud ? 'Syncing...' : account.displayName}
@@ -148,10 +162,10 @@ export function CalendarView({
                     onClick={onSignOut}
                     disabled={authBusy}
                     aria-label="Sign out"
-                    className="min-h-[40px] px-3 rounded-xl border border-[#DFD5C6] bg-white hover:bg-amber-50 text-xs sm:text-sm font-semibold text-[#2C241B] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+                    className="min-h-[40px] px-2.5 sm:px-3 rounded-xl border border-[#DFD5C6] bg-white hover:bg-amber-50 text-xs sm:text-sm font-semibold text-[#2C241B] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
                   >
                     <LogOut className="w-4 h-4 text-[#6B5F52] shrink-0" aria-hidden="true" />
-                    <span>Sign out</span>
+                    <span className="hidden sm:inline">Sign out</span>
                   </button>
                 </div>
               ) : (
@@ -159,10 +173,13 @@ export function CalendarView({
                   type="button"
                   onClick={onSignIn}
                   disabled={authBusy}
-                  className="min-h-[40px] px-3.5 rounded-xl border border-[#DFD5C6] bg-white hover:bg-amber-50 text-xs sm:text-sm font-semibold text-[#2C241B] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+                  className="min-h-[40px] px-2.5 sm:px-3.5 rounded-xl border border-[#DFD5C6] bg-white hover:bg-amber-50 text-xs sm:text-sm font-semibold text-[#2C241B] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
                 >
                   <Cloud className="w-4 h-4 text-amber-700 shrink-0" aria-hidden="true" />
-                  <span>{authBusy ? 'Signing in...' : 'Sign in to Sync'}</span>
+                  <span className="sm:hidden">{authBusy ? '...' : 'Sync'}</span>
+                  <span className="hidden sm:inline">
+                    {authBusy ? 'Signing in...' : 'Sign in to Sync'}
+                  </span>
                 </button>
               ))}
           </div>
@@ -420,9 +437,12 @@ export function CalendarView({
         </p>
       </main>
 
-      <footer className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-4 border-t border-[#ECE4D8] text-xs text-[#786D5F] flex flex-col sm:flex-row items-center justify-between gap-1">
+      <footer className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-4 border-t border-[#ECE4D8] text-xs text-[#786D5F] flex flex-col sm:flex-row items-center justify-between gap-2">
         <span>Punit Caterers</span>
-        <span className="tabular-nums">Maitrik Raval — 88663 38535, 9687409615</span>
+        <div className="flex items-center gap-3 flex-wrap justify-center">
+          <PWAInstallButton compact label="Install App" />
+          <span className="tabular-nums">Maitrik Raval — 88663 38535, 9687409615</span>
+        </div>
       </footer>
 
       <MonthYearPicker

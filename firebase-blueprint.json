@@ -2,7 +2,7 @@
   "entities": {
     "UserProfile": {
       "title": "UserProfile",
-      "description": "Authenticated caterer account profile used for ownership verification and cloud sync.",
+      "description": "Authenticated owner account profile used for ownership verification and cloud sync.",
       "type": "object",
       "properties": {
         "uid": {
@@ -106,6 +106,121 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "KhatabookParty": {
+      "title": "KhatabookParty",
+      "description": "A customer or supplier account in the Khatabook udhaar ledger.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the shopkeeper owning this party.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Customer or supplier display name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional 10-digit Indian phone number (or formatted phone string, max 20 chars).",
+          "minLength": 0,
+          "maxLength": 20
+        },
+        "type": {
+          "type": "string",
+          "description": "Whether this party is a customer or a supplier.",
+          "enum": ["customer", "supplier"],
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the party was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the party was last updated."
+        }
+      },
+      "required": ["ownerId", "name", "phone", "type", "createdAt", "updatedAt"]
+    },
+    "KhatabookEntry": {
+      "title": "KhatabookEntry",
+      "description": "A single udhaar ('gave') or payment received ('got') ledger transaction.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the shopkeeper owning this ledger entry.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "partyId": {
+          "type": "string",
+          "description": "Document ID of the parent KhatabookParty.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "description": "Transaction direction: 'gave' (udhaar given) or 'got' (payment received).",
+          "enum": ["gave", "got"],
+          "minLength": 1,
+          "maxLength": 8
+        },
+        "amount": {
+          "type": "number",
+          "description": "Transaction amount in INR (strictly positive, up to 100,000,000)."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional note describing items or payment mode.",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "date": {
+          "type": "string",
+          "description": "Local transaction date in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "billPhoto": {
+          "type": "string",
+          "description": "Optional compressed JPEG data URL of the bill photo (max 150,000 chars).",
+          "minLength": 0,
+          "maxLength": 150000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the entry was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the entry was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "partyId",
+        "type",
+        "amount",
+        "note",
+        "date",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -120,6 +235,18 @@
         "$ref": "#/entities/CateringOrder"
       },
       "description": "Daily catering orders owned by authenticated users."
+    },
+    "/khatabook_parties/{partyId}": {
+      "schema": {
+        "$ref": "#/entities/KhatabookParty"
+      },
+      "description": "Customer and supplier accounts in Khatabook owned by authenticated users."
+    },
+    "/khatabook_entries/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/KhatabookEntry"
+      },
+      "description": "Date-wise udhaar and received ledger entries linked to a KhatabookParty."
     }
   }
 }

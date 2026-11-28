@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarView } from './components/CalendarView';
 import { DayView } from './components/DayView';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { OrderFormModal } from './components/OrderFormModal';
 import { Toast } from './components/Toast';
 import { useFirebaseAuth } from './context/FirebaseContext';
+import { KhatabookSection } from './khatabook/KhatabookSection';
 import { CateringOrder, MealSlot, ToastItem } from './types/order';
 import {
   addDays,
@@ -27,6 +29,17 @@ import { createOrderId, loadOrders, saveOrders } from './utils/storage';
 import { formatOrderMessage } from './utils/whatsappFormatter';
 
 type ActiveScreen = 'calendar' | 'day';
+type AppSection = 'orders' | 'khatabook';
+
+function getInitialSection(): AppSection {
+  if (typeof window === 'undefined') return 'orders';
+  try {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('section') === 'khatabook' ? 'khatabook' : 'orders';
+  } catch {
+    return 'orders';
+  }
+}
 
 export default function App() {
   const { user, authReady, authBusy, signInWithGoogle, signOutUser } = useFirebaseAuth();
@@ -41,6 +54,7 @@ export default function App() {
   const [syncingCloud, setSyncingCloud] = useState(false);
   const [fatalError, setFatalError] = useState<Error | null>(null);
 
+  const [activeSection, setActiveSection] = useState<AppSection>(getInitialSection);
   const [screen, setScreen] = useState<ActiveScreen>('calendar');
   const [selectedDateKey, setSelectedDateKey] = useState<string>(todayKey);
   const [viewYear, setViewYear] = useState<number>(initialMonth.year);
@@ -365,9 +379,40 @@ export default function App() {
       }
     : null;
 
+  const handleSwitchSection = useCallback((next: AppSection) => {
+    setActiveSection(next);
+    if (typeof window !== 'undefined') {
+      try {
+        const url = new URL(window.location.href);
+        if (next === 'khatabook') {
+          url.searchParams.set('section', 'khatabook');
+        } else {
+          url.searchParams.delete('section');
+        }
+        window.history.replaceState({}, '', url.toString());
+      } catch {
+        // Ignore history API restrictions
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }, []);
+
   return (
     <>
-      {screen === 'calendar' ? (
+      <OfflineIndicator />
+
+      {activeSection === 'khatabook' ? (
+        <KhatabookSection
+          user={user}
+          authReady={authReady}
+          authBusy={authBusy}
+          onSignIn={() => void handleSignIn()}
+          onSignOut={() => void handleSignOut()}
+          onShowToast={showToast}
+          onFatalError={(err) => setFatalError(err)}
+          onBackToOrderBook={() => handleSwitchSection('orders')}
+        />
+      ) : screen === 'calendar' ? (
         <CalendarView
           year={viewYear}
           monthIndex={viewMonthIndex}
@@ -388,6 +433,7 @@ export default function App() {
           onSelectMonthYear={handleSelectMonthYear}
           onGoToToday={handleGoToToday}
           onSelectDate={openDateView}
+          onOpenKhatabook={() => handleSwitchSection('khatabook')}
         />
       ) : (
         <DayView
